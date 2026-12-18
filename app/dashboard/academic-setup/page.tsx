@@ -13,6 +13,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { ALL_MAJORS } from '@/lib/students-import'
 
 const CURRICULUM_YEARS = [1, 2, 3, 4]
@@ -33,6 +34,7 @@ interface DegreeRequirement {
   credits: number
   required: boolean
   year_level: number | null
+  semester: number | null
 }
 
 const emptyPeriod = { name: '', start_at: '', end_at: '' }
@@ -43,6 +45,7 @@ const emptyRequirement = {
   credits: '3',
   required: true,
   year_level: '1',
+  semester: '1',
 }
 const staffRoles = ['ADMIN']
 
@@ -74,6 +77,7 @@ export default function AcademicSetupPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
 
   const loadData = useCallback(async () => {
     setError(null)
@@ -106,7 +110,7 @@ export default function AcademicSetupPage() {
         .select('id, name, start_at, end_at, is_active')
         .order('start_at', { ascending: false }),
       supabase.from('degree_requirements')
-        .select('id, program, course_code, course_name, credits, required, year_level')
+        .select('id, program, course_code, course_name, credits, required, year_level, semester')
         .order('program')
         .order('year_level')
         .order('course_code'),
@@ -187,6 +191,7 @@ export default function AcademicSetupPage() {
       credits: Number(requirementDraft.credits),
       required: requirementDraft.required,
       year_level: requirementDraft.year_level ? Number(requirementDraft.year_level) : null,
+      semester: requirementDraft.semester ? Number(requirementDraft.semester) : null,
     }
     const result = editingRequirementId
       ? await supabase.from('degree_requirements').update(payload).eq('id', editingRequirementId)
@@ -197,6 +202,25 @@ export default function AcademicSetupPage() {
       setMessage(editingRequirementId ? 'Curriculum course updated.' : 'Course added to the curriculum.')
       setRequirementDraft({ ...emptyRequirement, program: activeProgram })
       setEditingRequirementId(null)
+      await loadData()
+    }
+    setSaving(false)
+  }
+
+  const deleteRequirement = async (requirement: DegreeRequirement) => {
+    if (!window.confirm(`Delete ${requirement.course_code} from the curriculum?`)) return
+    setSaving(true)
+    setError(null)
+    setMessage(null)
+    const supabase = createClient()
+    const { error: deleteError } = await supabase
+      .from('degree_requirements')
+      .delete()
+      .eq('id', requirement.id)
+    if (deleteError) {
+      setError(deleteError.message)
+    } else {
+      setMessage('Course removed from the curriculum.')
       await loadData()
     }
     setSaving(false)
@@ -242,6 +266,7 @@ export default function AcademicSetupPage() {
       credits: String(requirement.credits),
       required: requirement.required,
       year_level: requirement.year_level ? String(requirement.year_level) : '1',
+      semester: requirement.semester ? String(requirement.semester) : '1',
     })
   }
 
@@ -448,83 +473,130 @@ export default function AcademicSetupPage() {
                 {activeProgram ? ` ${programRequirements.length} courses · ${programCredits} total credits.` : ''}
               </CardDescription>
             </div>
-            <Label className="text-sm font-medium text-slate-700">
-              Program
-              <Select
-                value={activeProgram}
-                onChange={(event) => setSelectedProgram(event.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 sm:w-64"
-              >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <Label className="text-sm font-medium text-slate-700">
+                Search courses
+                <Input
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Search by code or name"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 sm:w-64"
+                />
+              </Label>
+              <Label className="text-sm font-medium text-slate-700">
+                Program
+                <Select
+                  value={activeProgram}
+                  onChange={(event) => setSelectedProgram(event.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 sm:w-64"
+                >
                 {programs.map((program) => (
                   <option key={program} value={program}>
                     {program}
                   </option>
                 ))}
               </Select>
-            </Label>
+                         </Label>
+          </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {CURRICULUM_YEARS.map((year) => {
-              const courses = requirements.filter(
-                (requirement) => requirement.program === activeProgram && requirement.year_level === year,
-              )
-              const credits = courses.reduce((total, course) => total + course.credits, 0)
-              return (
-                <Card key={year} className="flex flex-col border-slate-200/80 shadow-none">
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <CardTitle className="text-base">Year {year}</CardTitle>
-                      <Badge variant="secondary" className="shrink-0">{credits} credits</Badge>
+          <div className="grid gap-4 md:grid-cols-2">
+            {(() => {
+              const query = searchQuery.trim().toLowerCase()
+              // Group courses by (year, semester).
+              const sections = new Map<string, DegreeRequirement[]>()
+              for (const requirement of requirements) {
+                if (requirement.program !== activeProgram) continue
+                if (query && !requirement.course_code.toLowerCase().includes(query) && !(requirement.course_name ?? '').toLowerCase().includes(query)) continue
+                const key = `${requirement.year_level ?? 0}|${requirement.semester ?? 0}`
+                if (!sections.has(key)) sections.set(key, [])
+                sections.get(key)!.push(requirement)
+              }
+              const sortedKeys = [...sections.keys()].sort((a, b) => {
+                const [ay, as] = a.split('|').map(Number)
+                const [by, bs] = b.split('|').map(Number)
+                if (ay !== by) return ay - by
+                return as - bs
+              })
+              if (sortedKeys.length === 0) {
+                return (
+                  <div className="col-span-full rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+                    {query ? 'No matching courses.' : 'No courses yet.'}
+                  </div>
+                )
+              }
+              return sortedKeys.map((key) => {
+                const [yearNum, semNum] = key.split('|').map(Number)
+                const courses = sections.get(key)!
+                const credits = courses.reduce((total, course) => total + course.credits, 0)
+                const title =
+                  semNum === 0
+                    ? `Year ${yearNum || '—'}`
+                    : `Year ${yearNum || '—'}: Semester ${semNum === 1 ? 'I' : 'II'}`
+                return (
+                  <Card key={key} className="overflow-hidden border-slate-200/80 shadow-none">
+                    <div className="flex items-center justify-between gap-2 bg-emerald-700 px-4 py-2.5 text-white">
+                      <span className="text-sm font-semibold">{title}</span>
+                      <Badge className="bg-white/20 text-white hover:bg-white/20">{credits} credits</Badge>
                     </div>
-                  </CardHeader>
-                  <CardContent className="flex flex-1 flex-col pt-0">
-                    <ul className="flex-1 space-y-2.5">
-                      {courses.map((course) => (
-                        <li key={course.id} className="group rounded-xl border border-slate-200 bg-white p-3 transition-colors hover:border-emerald-200 hover:bg-emerald-50/30 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-900 dark:hover:bg-emerald-950/20">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{course.course_code}</p>
-                                <Badge variant={course.required ? 'info' : 'outline'} className="px-2 py-0 text-[10px]">
-                                  {course.required ? 'Required' : 'Elective'}
-                                </Badge>
+                    <Table className="w-full text-sm">
+                      <TableHeader>
+                        <TableRow className="bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+                          <TableHead className="px-4 py-2 font-semibold">Subjects</TableHead>
+                          <TableHead className="px-4 py-2 text-right font-semibold">Credits</TableHead>
+                          <TableHead className="px-4 py-2 text-right font-semibold">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {courses.map((course) => (
+                          <TableRow key={course.id} className="border-t border-slate-100">
+                            <TableCell className="px-4 py-2 align-top">
+                              <p className="font-medium text-slate-900 dark:text-slate-100">{course.course_name || course.course_code}</p>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400">{course.course_code}</p>
+                            </TableCell>
+                            <TableCell className="px-4 py-2 text-right font-medium text-slate-700 dark:text-slate-300">{course.credits}</TableCell>
+                            <TableCell className="px-4 py-2 text-right">
+                              <div className="flex justify-end gap-1">
+                                <Button type="button" variant="ghost" size="sm" onClick={() => editRequirement(course)}>
+                                  Edit
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-red-600 hover:text-red-700"
+                                  disabled={saving}
+                                  onClick={() => void deleteRequirement(course)}
+                                >
+                                  Delete
+                                </Button>
                               </div>
-                              <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-400">{course.course_name || 'No title'}</p>
-                              <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">{course.credits} credits</p>
-                            </div>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => editRequirement(course)}
-                              aria-label={`Edit ${course.course_code}`}
-                            >
-                              Edit
-                            </Button>
-                          </div>
-                        </li>
-                      ))}
-                      {courses.length === 0 && (
-                        <li className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
-                          No courses yet.
-                        </li>
-                      )}
-                    </ul>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="mt-3 w-full"
-                      onClick={() => addRequirementTo(year)}
-                    >
-                      Add course
-                    </Button>
-                  </CardContent>
-                </Card>
-              )
-            })}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                        <TableRow className="border-t-2 border-emerald-200 bg-emerald-50/60 dark:bg-emerald-950/20">
+                          <TableCell className="px-4 py-2 font-semibold text-emerald-900 dark:text-emerald-200">Total</TableCell>
+                          <TableCell className="px-4 py-2 text-right font-bold text-emerald-900 dark:text-emerald-200">{credits}</TableCell>
+                          <TableCell className="px-4 py-2" />
+                        </TableRow>
+                      </TableBody>
+                    </Table>
+                    <div className="border-t border-slate-100 px-4 py-2 dark:border-slate-800">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => addRequirementTo(yearNum || 1)}
+                      >
+                        Add course
+                      </Button>
+                    </div>
+                  </Card>
+                )
+              })
+            })()}
           </div>
 
           {unassignedCourses.length > 0 && (
@@ -612,6 +684,18 @@ export default function AcademicSetupPage() {
                         Year {year}
                       </option>
                     ))}
+                  </Select>
+                </Label>
+                <Label className="text-sm font-medium text-slate-700">
+                  Semester
+                  <Select
+                    value={requirementDraft.semester}
+                    onChange={(event) => setRequirementDraft({ ...requirementDraft, semester: event.target.value })}
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2"
+                  >
+                    <option value="">Not set</option>
+                    <option value="1">Semester I</option>
+                    <option value="2">Semester II</option>
                   </Select>
                 </Label>
                 <Label className="text-sm font-medium text-slate-700">
