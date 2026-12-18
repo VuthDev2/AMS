@@ -13,7 +13,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <DashboardNav />
-      <main id="dashboard-content" className="min-h-screen min-w-0 flex-1">
+      <main id="dashboard-content" className="min-h-screen min-w-0 flex-1 pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:pb-0">
         <DashboardTopBar />
         <RoleGuard>{children}</RoleGuard>
       </main>

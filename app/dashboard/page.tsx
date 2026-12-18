@@ -363,10 +363,12 @@ export default function DashboardPage() {
         title={name ? <><LocalizedText>Welcome,</LocalizedText> {name}</> : <LocalizedText>Dashboard</LocalizedText>}
         description={
           <>
-            {now ? now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : ''}
-            {termInfo ? ` · ${termInfo.week} of ${termInfo.totalWeeks} teaching weeks complete` : ''}
+            <span className="block text-[13px] leading-5">
+              {now ? now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : ''}
+              {termInfo ? ` · ${termInfo.week} of ${termInfo.totalWeeks} teaching weeks complete` : ''}
+            </span>
             {role === 'STUDENT' && (
-              <span className="mt-1 block text-slate-500 dark:text-slate-400">
+              <span className="mt-0.5 block text-xs leading-5 text-slate-500 dark:text-slate-400">
                 Find your courses, academic grades, and internship results in your student workspace.
               </span>
             )}
@@ -385,15 +387,15 @@ export default function DashboardPage() {
               {stats.map((stat) => {
                 const Icon = stat.icon
                 return (
-                  <Card key={stat.label} className="p-3.5 sm:p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="text-xs font-medium sm:text-[13px] text-slate-600 dark:text-slate-400">{stat.label}</p>
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                  <Card key={stat.label} className="flex flex-col p-3.5 sm:p-5">
+                    <div className="flex items-start justify-between gap-2 sm:gap-3">
+                      <p className="min-w-0 text-[11px] font-medium leading-4 text-slate-600 sm:text-[13px] dark:text-slate-400">{stat.label}</p>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-800 sm:h-9 sm:w-9 dark:bg-emerald-950/60 dark:text-emerald-300">
                         <Icon className="h-4 w-4" />
                       </span>
                     </div>
-                    <p className="mt-2 text-2xl font-semibold leading-none sm:text-[1.75rem] tracking-tight text-slate-900 dark:text-slate-100">{stat.value}</p>
-                    <p className="mt-1.5 text-[11px] leading-4 sm:mt-2 sm:text-xs sm:leading-5 text-slate-500 dark:text-slate-400">{stat.helper}</p>
+                    <p className="mt-2 truncate text-[1.35rem] font-semibold leading-none tracking-tight tabular-nums text-slate-900 sm:text-[1.75rem] dark:text-slate-100">{stat.value}</p>
+                    <p className="mt-1.5 text-[11px] leading-4 text-slate-500 sm:mt-2 sm:text-xs sm:leading-5 dark:text-slate-400">{stat.helper}</p>
                   </Card>
                 )
               })}

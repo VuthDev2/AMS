@@ -100,8 +100,8 @@ export default function SignUpPage() {
       <div className="w-full max-w-md">
         <div className="rounded-3xl border border-white/80 bg-white/95 p-7 shadow-[0_18px_60px_rgba(15,55,40,0.12)] backdrop-blur sm:p-9 dark:border-slate-700 dark:bg-slate-900">
           <div className="text-center mb-8">
-            <div className="mx-auto mb-5 inline-flex rounded-2xl bg-[#12392e] px-6 py-3 shadow-lg shadow-emerald-950/15">
-              <img src="/kith-logo.png" alt="KïTH" className="h-14 w-auto object-contain" />
+            <div className="mx-auto mb-5 inline-flex rounded-2xl bg-[#12392e] px-4 py-3 shadow-lg shadow-emerald-950/15">
+              <img src="/kith-mark.png" alt="KïTH" className="h-14 w-auto object-contain" />
             </div>
             <p className="text-gray-600 mt-1"><LocalizedText>Create Your Account</LocalizedText></p>
           </div>

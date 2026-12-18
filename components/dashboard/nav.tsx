@@ -255,9 +255,13 @@ export default function DashboardNav() {
 
   const SidebarContent = (
     <div className="flex h-full flex-col bg-[#12392e] text-white">
-      <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
-        <img src="/kith-logo.png" alt="KïTH" className="h-12 w-auto shrink-0 object-contain" />
-        <p className="text-[11px] font-medium leading-5 text-emerald-100/70">Student Management System</p>
+      <div className="flex items-center gap-3 border-b border-white/10 px-4 py-4">
+        <img src="/kith-mark.png" alt="" className="h-11 w-auto shrink-0 object-contain" />
+        <span className="h-8 w-px shrink-0 bg-[#d8b74c]/50" />
+        <p className="min-w-0 text-[14px] font-extrabold leading-[1.1] tracking-[-0.01em] text-white">
+          Kirirom Institute
+          <span className="mt-1 block text-[9.5px] font-bold uppercase leading-none tracking-[0.16em] text-[#d8b74c]">of Technology</span>
+        </p>
       </div>
 
       <nav aria-label="Dashboard navigation" className="flex-1 overflow-y-auto px-3 py-4">
@@ -288,8 +292,9 @@ export default function DashboardNav() {
   if (loading) {
     return (
       <aside className="sticky top-0 hidden h-screen w-[17rem] shrink-0 border-r border-[#1e493d] bg-[#12392e] lg:block">
-        <div className="p-6">
-          <div className="h-8 w-32 animate-pulse rounded bg-white/15" />
+        <div className="flex items-center gap-3 px-4 py-4">
+          <div className="h-12 w-9 shrink-0 animate-pulse rounded-lg bg-white/15" />
+          <div className="h-3.5 w-36 animate-pulse rounded bg-white/15" />
         </div>
       </aside>
     )
@@ -304,7 +309,7 @@ export default function DashboardNav() {
           className="flex min-w-0 items-center gap-2 rounded-lg px-1 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
           aria-label="KïTH dashboard"
         >
-          <img src="/kith-logo.png" alt="" className="h-10 w-auto shrink-0 object-contain" />
+          <img src="/kith-mark.png" alt="" className="h-8 w-auto shrink-0 object-contain" />
           <span className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white">KïTH</span>
         </Link>
         <div className="flex shrink-0 items-center gap-0.5">

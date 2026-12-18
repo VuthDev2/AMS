@@ -30,7 +30,7 @@ export default function Page() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-green-50/60 flex items-center justify-center">
       <div className="text-center">
         <div className="mx-auto mb-4 inline-flex rounded-2xl bg-[#12392e] p-3 shadow-lg">
-          <Image src="/kith-logo.png" alt="KïTH" width={414} height={640} className="h-16 w-auto object-contain" />
+          <Image src="/kith-mark.png" alt="KïTH" width={414} height={518} className="h-14 w-auto object-contain" />
         </div>
         <Spinner className="mx-auto text-green-600" size="lg" />
         <p className="mt-3 text-slate-500">Loading…</p>

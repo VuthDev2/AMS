@@ -10,6 +10,7 @@ export default auth.middleware({
     '/auth/error',
     '/demo',
     '/kith-logo.png',
+    '/kith-mark.png',
     '/api/health',
     '/api/leave-attachments',
     '/api/documents',

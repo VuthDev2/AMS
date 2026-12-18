@@ -35,7 +35,7 @@ export default function DemoPage() {
       <nav className="fixed top-0 left-0 right-0 bg-white shadow-sm border-b border-gray-200 z-50">
         <div className="max-w-full px-6 h-16 flex items-center justify-between">
           <Link href="/demo" className="flex items-center gap-2">
-            <img src="/kith-logo.png" alt="" className="h-10 w-auto object-contain" />
+            <img src="/kith-mark.png" alt="" className="h-9 w-auto object-contain" />
             <span className="font-bold text-gray-900 text-lg">KïTH</span>
           </Link>
           <div className="text-sm font-medium text-gray-600">Demo - Student Dashboard</div>
