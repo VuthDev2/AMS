@@ -1,0 +1,21 @@
+{
+  "name": "KïTH Academic Management System",
+  "short_name": "KïTH AMS",
+  "description": "Academic Management System for Kirirom Institute of Technology",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#f6f8f6",
+  "theme_color": "#12392e",
+  "icons": [
+    {
+      "src": "/kith-mark.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/kith-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

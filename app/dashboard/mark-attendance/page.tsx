@@ -9,7 +9,17 @@ import { LocalizedText } from '@/components/providers/app-preferences'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
+import { QrCode, RefreshCw, Wifi, WifiOff } from 'lucide-react'
 import { Label } from '@/components/ui/label'
+
+const OFFLINE_QUEUE_KEY = 'kit_attendance_offline_queue'
+
+interface QueuedAttendanceBatch {
+  id: string
+  scheduleId: string
+  date: string
+  records: Array<{ student_id: string; class_schedule_id: string; status: 'PRESENT' | 'ABSENT' | 'LATE'; marked_by: string; marked_at: string }>
+}
 
 interface StudentAttendance {
   student_id: string
@@ -36,8 +46,81 @@ function MarkAttendanceContent() {
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [lockHours, setLockHours] = useState(24)
+  const [qrSession, setQrSession] = useState<{ code: string; expiresAt: string } | null>(null)
+  const [qrBusy, setQrBusy] = useState(false)
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true))
+  const [pendingQueue, setPendingQueue] = useState<QueuedAttendanceBatch[]>(() => {
+    if (typeof window === 'undefined') return []
+    try {
+      const raw = localStorage.getItem(OFFLINE_QUEUE_KEY)
+      return raw ? (JSON.parse(raw) as QueuedAttendanceBatch[]) : []
+    } catch {
+      return []
+    }
+  })
+  const [syncingQueue, setSyncingQueue] = useState(false)
   const selectedDateTime = new Date(`${selectedDate}T23:59:59`)
   const isLocked = Date.now() - selectedDateTime.getTime() > lockHours * 60 * 60 * 1000
+
+  const syncOfflineQueue = async () => {
+    if (pendingQueue.length === 0 || !navigator.onLine) return
+    setSyncingQueue(true)
+    const supabase = createClient()
+    const remaining: QueuedAttendanceBatch[] = []
+    for (const batch of pendingQueue) {
+      const { error } = await supabase
+        .from('attendance')
+        .upsert(batch.records, { onConflict: 'student_id,class_schedule_id' })
+      if (error) remaining.push(batch)
+    }
+    setPendingQueue(remaining)
+    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining))
+    if (remaining.length === 0) {
+      setMessage('Offline attendance queue synced successfully!')
+    }
+    setSyncingQueue(false)
+  }
+
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true)
+      void syncOfflineQueue()
+    }
+    const onOffline = () => setIsOnline(false)
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
+    }
+  })
+
+  const generateQrSession = async () => {
+    if (!schedule) return
+    setQrBusy(true)
+    setMessage(null)
+    const supabase = createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      setQrBusy(false)
+      return
+    }
+    const { data: lecturer } = await supabase.from('lecturers').select('id').eq('user_id', user.id).maybeSingle()
+    const code = Math.random().toString(36).slice(2, 8).toUpperCase()
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
+    const { error } = await supabase.from('attendance_qr_sessions').insert({
+      class_schedule_id: schedule.id,
+      code,
+      expires_at: expiresAt,
+      created_by: lecturer?.id ?? null,
+    })
+    if (error) {
+      setMessage(`Could not generate QR session: ${error.message}`)
+    } else {
+      setQrSession({ code, expiresAt })
+    }
+    setQrBusy(false)
+  }
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -100,6 +183,10 @@ function MarkAttendanceContent() {
     )
   }
 
+  const handleMarkAllPresent = () => {
+    setStudents((prev) => prev.map((s) => ({ ...s, status: 'PRESENT' })))
+  }
+
   const handleSave = async () => {
     if (!schedule) {
       setMessage('No class schedule found for this date')
@@ -118,7 +205,10 @@ function MarkAttendanceContent() {
       data: { user },
     } = await supabase.auth.getUser()
 
-    if (!user) return
+    if (!user) {
+      setSaving(false)
+      return
+    }
 
     const { data: lecturer } = await supabase
       .from('lecturers')
@@ -132,7 +222,6 @@ function MarkAttendanceContent() {
       return
     }
 
-    // Insert attendance records
     const attendanceRecords = students.map((s) => ({
       student_id: s.student_id,
       class_schedule_id: schedule.id,
@@ -141,12 +230,30 @@ function MarkAttendanceContent() {
       marked_at: new Date().toISOString(),
     }))
 
+    if (!navigator.onLine) {
+      const nextQueue = [
+        ...pendingQueue,
+        { id: `${schedule.id}-${Date.now()}`, scheduleId: schedule.id, date: selectedDate, records: attendanceRecords },
+      ]
+      setPendingQueue(nextQueue)
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(nextQueue))
+      setMessage('Offline: attendance queued locally and will sync automatically when online.')
+      setSaving(false)
+      return
+    }
+
     const { error } = await supabase
       .from('attendance')
       .upsert(attendanceRecords, { onConflict: 'student_id,class_schedule_id' })
 
     if (error) {
-      setMessage(`Error saving attendance: ${error.message}`)
+      const nextQueue = [
+        ...pendingQueue,
+        { id: `${schedule.id}-${Date.now()}`, scheduleId: schedule.id, date: selectedDate, records: attendanceRecords },
+      ]
+      setPendingQueue(nextQueue)
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(nextQueue))
+      setMessage(`Network issue (${error.message}). Saved to offline queue for retry.`)
     } else {
       setMessage('Attendance saved successfully!')
     }
@@ -170,6 +277,30 @@ function MarkAttendanceContent() {
     <div className="w-full px-4 py-5 sm:px-6 lg:px-8">
       <PageHeader title={<LocalizedText>Mark Attendance</LocalizedText>} description="Record student attendance for your class" />
 
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e1e8e3] bg-white px-4 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-2">
+          {isOnline ? (
+            <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-400">
+              <Wifi className="h-3.5 w-3.5" /> Online
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 font-semibold text-amber-600">
+              <WifiOff className="h-3.5 w-3.5" /> Offline Mode (changes queue locally)
+            </span>
+          )}
+          <span className="text-slate-400">·</span>
+          <span className="text-slate-600 dark:text-slate-300">
+            Pending sync queue: <strong>{pendingQueue.length}</strong>
+          </span>
+        </div>
+        {pendingQueue.length > 0 && isOnline && (
+          <Button type="button" size="sm" variant="outline" disabled={syncingQueue} onClick={() => void syncOfflineQueue()} className="h-7 gap-1.5 text-xs">
+            <RefreshCw className={`h-3 w-3 ${syncingQueue ? 'animate-spin' : ''}`} />
+            {syncingQueue ? 'Syncing…' : 'Sync Queue Now'}
+          </Button>
+        )}
+      </div>
+
       <Card className="p-4 sm:p-6 border border-gray-200 rounded-lg mb-6">
         <div className="flex items-center justify-between mb-4">
           <div>
@@ -185,14 +316,48 @@ function MarkAttendanceContent() {
             />
           </div>
           {schedule && (
-            <div className="text-right">
-              <p className="text-sm text-gray-600">Class Time</p>
-              <p className="font-medium text-gray-900">
-                {schedule.time_start} - {schedule.time_end}
-              </p>
+            <div className="flex flex-wrap items-center gap-3 text-right">
+              <div>
+                <p className="text-sm text-gray-600">Class Time</p>
+                <p className="font-medium text-gray-900">
+                  {schedule.time_start} - {schedule.time_end}
+                </p>
+              </div>
+              {!isLocked && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" variant="outline" onClick={handleMarkAllPresent}>
+                    Mark All Present
+                  </Button>
+                  <Button type="button" variant="outline" disabled={qrBusy} onClick={() => void generateQrSession()} className="gap-2">
+                    <QrCode className="h-4 w-4" />
+                    {qrBusy ? 'Generating…' : 'Generate QR Check-in'}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </div>
+        {qrSession && (
+          <div className="mt-4 flex flex-col items-center gap-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row dark:border-emerald-900 dark:bg-emerald-950/30">
+            <img
+              src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(`${typeof window !== 'undefined' ? window.location.origin : ''}/dashboard/attendance?qr=${qrSession.code}`)}`}
+              alt="Attendance QR Code"
+              className="h-36 w-36 rounded-lg border border-white bg-white p-1 shadow-xs"
+            />
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                Active 10-Minute Check-in Code
+              </p>
+              <p className="mt-1 font-mono text-3xl font-extrabold tracking-[0.2em] text-slate-900 dark:text-white">
+                {qrSession.code}
+              </p>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                Students can scan this QR code or enter the code on their Attendance page. Expires at{' '}
+                {new Date(qrSession.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.
+              </p>
+            </div>
+          </div>
+        )}
         {isLocked && (
           <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
             Attendance for this date is locked because the 24-hour edit window has passed.

@@ -2,12 +2,14 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CalendarCheck, ClipboardCheck, UserCheck } from 'lucide-react'
+import { AlertTriangle, CalendarCheck, ClipboardCheck, QrCode, UserCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { AcademicHeader } from '@/components/ui/academic-header'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
@@ -222,6 +224,30 @@ export default function AttendancePage() {
   const [role, setRole] = useState('')
   const [classSummaries, setClassSummaries] = useState<ClassAttendanceSummary[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [qrCode, setQrCode] = useState(() => {
+    if (typeof window === 'undefined') return ''
+    return new URLSearchParams(window.location.search).get('qr')?.toUpperCase() ?? ''
+  })
+  const [qrSubmitting, setQrSubmitting] = useState(false)
+  const [qrMessage, setQrMessage] = useState<string | null>(null)
+
+  const handleQrCheckIn = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!qrCode.trim()) return
+    setQrSubmitting(true)
+    setError(null)
+    setQrMessage(null)
+    const supabase = createClient()
+    const { data, error: rpcError } = await supabase.rpc('check_in_with_qr', { p_code: qrCode.trim() })
+    if (rpcError) {
+      setError(rpcError.message)
+    } else {
+      const courseCode = (data as { course_code?: string } | null)?.course_code
+      setQrMessage(`Checked in as PRESENT${courseCode ? ` for ${courseCode}` : ''}.`)
+      setQrCode('')
+    }
+    setQrSubmitting(false)
+  }
 
   useEffect(() => {
     const loadAttendance = async () => {
@@ -514,6 +540,40 @@ export default function AttendancePage() {
       />
 
       {error && <Alert variant="destructive" className="mt-5"><AlertDescription>{error}</AlertDescription></Alert>}
+      {qrMessage && (
+        <Alert className="mt-5 border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
+          <AlertDescription>{qrMessage}</AlertDescription>
+        </Alert>
+      )}
+
+      <Card className="mt-5 mb-5 p-4 sm:p-5">
+        <form onSubmit={handleQrCheckIn} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e8f1ec] text-[#17634e] dark:bg-emerald-950/60 dark:text-emerald-300">
+              <QrCode className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Quick QR / Code Check-in</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Enter the 6-character code shown by your lecturer to mark yourself present.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Input
+              value={qrCode}
+              onChange={(e) => setQrCode(e.target.value.toUpperCase())}
+              placeholder="e.g. K7M9P2"
+              maxLength={16}
+              className="h-9 w-36 font-mono text-sm uppercase tracking-widest"
+              aria-label="Attendance check-in code"
+            />
+            <Button type="submit" disabled={qrSubmitting || !qrCode.trim()} className="h-9 bg-[#17634e] text-white hover:bg-[#124d3d]">
+              {qrSubmitting ? 'Checking in…' : 'Check In'}
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {statCards.map((stat) => {

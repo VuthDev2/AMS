@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
-import { CircleDollarSign, Clock, Percent, ReceiptText, Wallet } from 'lucide-react'
+import { Award, CircleDollarSign, Clock, Percent, Printer, ReceiptText, Wallet } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { AcademicHeader } from '@/components/ui/academic-header'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -46,6 +46,31 @@ interface AcademicTerm {
   ends_on: string
 }
 
+interface Scholarship {
+  id: string
+  student_id: string
+  title: string
+  discount_type: 'PERCENT' | 'FIXED'
+  discount_value: number
+  term: string | null
+  status: 'ACTIVE' | 'SUSPENDED'
+  student?: Relationship<StudentOption>
+}
+
+interface ReceiptPreview {
+  receiptNumber: string
+  studentName: string
+  studentIdNumber: string
+  term: string
+  description: string
+  invoiceAmount: number
+  paymentAmount: number
+  paymentMethod: string
+  reference: string | null
+  paidAt: string
+  remainingBalance: number
+}
+
 function formatDate(value: string) {
   return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
@@ -71,6 +96,15 @@ export default function FeesPage() {
   const [message, setMessage] = useState<string | null>(null)
   const [paymentDrafts, setPaymentDrafts] = useState<Record<string, { amount: string; method: string; reference: string }>>({})
   const [invoiceForm, setInvoiceForm] = useState({ student_id: '', description: '', term: '', amount: '', due_date: '' })
+  const [scholarships, setScholarships] = useState<Scholarship[]>([])
+  const [scholarshipForm, setScholarshipForm] = useState({
+    student_id: '',
+    title: '',
+    discount_type: 'PERCENT' as 'PERCENT' | 'FIXED',
+    discount_value: '',
+    term: '',
+  })
+  const [receiptPreview, setReceiptPreview] = useState<ReceiptPreview | null>(null)
   const isStaff = ['ADMIN', 'STAFF', 'HOD'].includes(role)
 
   const loadData = useCallback(async () => {
@@ -126,6 +160,7 @@ export default function FeesPage() {
       const studentRows = (studentData as StudentOption[]) ?? []
       setStudents(studentRows)
       setInvoiceForm((current) => ({ ...current, student_id: current.student_id || studentRows[0]?.id || '' }))
+      setScholarshipForm((current) => ({ ...current, student_id: current.student_id || studentRows[0]?.id || '' }))
     }
 
     let query = supabase
@@ -136,6 +171,15 @@ export default function FeesPage() {
     const { data, error: invoiceError } = await query
     if (invoiceError) setError(invoiceError.message)
     else setInvoices((data as Invoice[]) ?? [])
+
+    let schQuery = supabase
+      .from('scholarships')
+      .select('id, student_id, title, discount_type, discount_value, term, status, student:students(id, student_id_number, user:users(full_name))')
+      .order('created_at', { ascending: false })
+    if (studentId) schQuery = schQuery.eq('student_id', studentId)
+    const { data: schData } = await schQuery
+    if (schData) setScholarships((schData as Scholarship[]) ?? [])
+
     setLoading(false)
   }, [])
 
@@ -191,6 +235,44 @@ export default function FeesPage() {
       await loadData()
     }
     setSaving(false)
+  }
+
+  const createScholarship = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!isStaff) return
+    setSaving(true)
+    setError(null)
+    setMessage(null)
+    const supabase = createClient()
+    const { error: schError } = await supabase.from('scholarships').insert({
+      student_id: scholarshipForm.student_id,
+      title: scholarshipForm.title.trim(),
+      discount_type: scholarshipForm.discount_type,
+      discount_value: Number(scholarshipForm.discount_value),
+      term: scholarshipForm.term.trim() || null,
+      awarded_by: userId || null,
+    })
+    if (schError) setError(schError.message)
+    else {
+      setMessage('Scholarship awarded.')
+      setScholarshipForm((current) => ({ ...current, title: '', discount_value: '' }))
+      await loadData()
+    }
+    setSaving(false)
+  }
+
+  const toggleScholarshipStatus = async (scholarship: Scholarship) => {
+    if (!isStaff) return
+    const nextStatus = scholarship.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'
+    const supabase = createClient()
+    const { error: updateError } = await supabase
+      .from('scholarships')
+      .update({ status: nextStatus })
+      .eq('id', scholarship.id)
+    if (updateError) setError(updateError.message)
+    else {
+      setScholarships((prev) => prev.map((s) => (s.id === scholarship.id ? { ...s, status: nextStatus } : s)))
+    }
   }
 
   const totals = useMemo(() => {
@@ -299,6 +381,142 @@ export default function FeesPage() {
         </Card>
       )}
 
+      {receiptPreview && (
+        <Card className="mt-5 border-2 border-[#17634e] bg-white p-6 dark:bg-slate-900">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3 print:hidden dark:border-slate-800">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#17634e] dark:text-emerald-400">
+              Official Payment Receipt
+            </span>
+            <div className="flex items-center gap-2">
+              <Button type="button" size="sm" onClick={() => window.print()} className="gap-1.5 bg-[#17634e] text-white hover:bg-[#124d3d]">
+                <Printer className="h-4 w-4" />
+                Print Receipt
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setReceiptPreview(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+          <div className="mt-4 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#17634e]">Kirirom Institute of Technology</p>
+                <h3 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">Tuition & Fee Payment Receipt</h3>
+              </div>
+              <div className="text-right font-mono text-xs text-slate-600 dark:text-slate-300">
+                <p>Receipt #: {receiptPreview.receiptNumber}</p>
+                <p>Date: {formatDate(receiptPreview.paidAt)}</p>
+              </div>
+            </div>
+            <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-sm sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-950/40">
+              <div>
+                <p className="text-xs text-slate-500">Student</p>
+                <p className="font-semibold text-slate-900 dark:text-slate-100">{receiptPreview.studentName}</p>
+                <p className="text-xs text-slate-500">{receiptPreview.studentIdNumber}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Invoice & Term</p>
+                <p className="font-semibold text-slate-900 dark:text-slate-100">{receiptPreview.description}</p>
+                <p className="text-xs text-slate-500">{receiptPreview.term}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Amount Paid ({receiptPreview.paymentMethod.replace('_', ' ')})</p>
+                <p className="text-lg font-bold text-[#17634e] dark:text-emerald-400">{money(receiptPreview.paymentAmount)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Remaining Balance</p>
+                <p className="text-lg font-bold text-slate-900 dark:text-slate-100">{money(receiptPreview.remainingBalance)}</p>
+              </div>
+            </div>
+            {receiptPreview.reference && (
+              <p className="text-xs text-slate-500">Reference: {receiptPreview.reference}</p>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {/* Scholarships & Fee Waivers */}
+      <Card className="mt-5 p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+            <Award className="h-[18px] w-[18px]" />
+          </span>
+          <div>
+            <h2 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">Scholarships & Fee Waivers</h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              {isStaff ? 'Award merit or need-based tuition scholarships to students.' : 'Active scholarships and fee waivers applied to your account.'}
+            </p>
+          </div>
+        </div>
+
+        {isStaff && (
+          <form onSubmit={createScholarship} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            <div className="lg:col-span-2">
+              <Label htmlFor="sch-student" className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-slate-500">Student</Label>
+              <Select id="sch-student" required value={scholarshipForm.student_id} onChange={(e) => setScholarshipForm({ ...scholarshipForm, student_id: e.target.value })}>
+                <option value="">Select student</option>
+                {students.map((student) => <option key={student.id} value={student.id}>{student.student_id_number || 'No ID'} · {firstRelation(student.user)?.full_name || 'Student'}</option>)}
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="sch-title" className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-slate-500">Scholarship Title</Label>
+              <Input id="sch-title" required value={scholarshipForm.title} onChange={(e) => setScholarshipForm({ ...scholarshipForm, title: e.target.value })} placeholder="Merit Scholarship" />
+            </div>
+            <div>
+              <Label htmlFor="sch-type" className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-slate-500">Type</Label>
+              <Select id="sch-type" value={scholarshipForm.discount_type} onChange={(e) => setScholarshipForm({ ...scholarshipForm, discount_type: e.target.value as 'PERCENT' | 'FIXED' })}>
+                <option value="PERCENT">Percent (%)</option>
+                <option value="FIXED">Fixed Amount</option>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="sch-value" className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-slate-500">Value</Label>
+              <Input id="sch-value" required type="number" min="0.01" step="0.01" value={scholarshipForm.discount_value} onChange={(e) => setScholarshipForm({ ...scholarshipForm, discount_value: e.target.value })} placeholder="50" />
+            </div>
+            <div className="flex items-end">
+              <Button disabled={saving || students.length === 0} className="w-full bg-emerald-800 text-white hover:bg-emerald-900">Award</Button>
+            </div>
+          </form>
+        )}
+
+        {scholarships.length > 0 ? (
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {scholarships.map((sch) => {
+              const st = firstRelation(sch.student)
+              return (
+                <div key={sch.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">{sch.title}</p>
+                    <p className="truncate text-xs text-slate-500">
+                      {isStaff ? `${firstRelation(st?.user)?.full_name || 'Student'} · ` : ''}
+                      {sch.discount_type === 'PERCENT' ? `${sch.discount_value}% off` : `${money(Number(sch.discount_value))} waiver`}
+                      {sch.term ? ` · ${sch.term}` : ''}
+                    </p>
+                  </div>
+                  {isStaff ? (
+                    <button
+                      type="button"
+                      onClick={() => void toggleScholarshipStatus(sch)}
+                      className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-semibold ${
+                        sch.status === 'ACTIVE'
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
+                      }`}
+                    >
+                      {sch.status}
+                    </button>
+                  ) : (
+                    <Badge variant={sch.status === 'ACTIVE' ? 'success' : 'secondary'}>{sch.status}</Badge>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="mt-3 text-xs text-slate-500">No scholarships recorded yet.</p>
+        )}
+      </Card>
+
       <div className="mt-4 sm:mt-6 flex items-end justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">Invoices</h2>
@@ -363,11 +581,37 @@ export default function FeesPage() {
                 {payments.length > 0 && (
                   <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
                     <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Recorded payments</p>
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       {payments.map((payment) => (
-                        <p key={payment.id} className="text-xs text-slate-600 dark:text-slate-300">
-                          {money(Number(payment.amount))} · {payment.payment_method.replace('_', ' ')} · {formatDate(payment.paid_at)}{payment.reference ? ` · Ref ${payment.reference}` : ''}
-                        </p>
+                        <div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+                          <span>
+                            {money(Number(payment.amount))} · {payment.payment_method.replace('_', ' ')} · {formatDate(payment.paid_at)}{payment.reference ? ` · Ref ${payment.reference}` : ''}
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              setReceiptPreview({
+                                receiptNumber: payment.id.slice(0, 8).toUpperCase(),
+                                studentName: firstRelation(student?.user)?.full_name || 'Student',
+                                studentIdNumber: student?.student_id_number || '—',
+                                term: invoice.term,
+                                description: invoice.description,
+                                invoiceAmount: amount,
+                                paymentAmount: Number(payment.amount),
+                                paymentMethod: payment.payment_method,
+                                reference: payment.reference,
+                                paidAt: payment.paid_at,
+                                remainingBalance: balance,
+                              })
+                            }
+                            className="h-7 gap-1 px-2 text-[11px]"
+                          >
+                            <Printer className="h-3 w-3" />
+                            Receipt
+                          </Button>
+                        </div>
                       ))}
                     </div>
                   </div>

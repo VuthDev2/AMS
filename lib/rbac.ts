@@ -18,6 +18,8 @@ export type Permission =
   | 'grade-appeals:view'
   | 'courses:view'
   | 'timetable:view'
+  | 'exams:view'
+  | 'graduation:view'
   | 'attendance:view'
   | 'grades:view'
   | 'internship-results:view'
@@ -51,6 +53,8 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
     'grade-appeals:view',
     'courses:view',
     'timetable:view',
+    'exams:view',
+    'graduation:view',
     'attendance:view',
     'grades:view',
     'degree-progress:view',
@@ -67,6 +71,8 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
     'grade-appeals:view',
     'courses:view',
     'timetable:view',
+    'exams:view',
+    'graduation:view',
     'attendance:view',
     'grades:view',
     'mark-attendance:view',
@@ -81,6 +87,8 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
     'grade-appeals:view',
     'courses:view',
     'timetable:view',
+    'exams:view',
+    'graduation:view',
     'fees:view',
     'leaves:view',
     'internship-results:view',
@@ -110,6 +118,8 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
     'grade-appeals:view',
     'courses:view',
     'timetable:view',
+    'exams:view',
+    'graduation:view',
     'leaves:view',
     'fees:view',
     'internship-results:view',
@@ -128,6 +138,8 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
     'grade-appeals:view',
     'courses:view',
     'timetable:view',
+    'exams:view',
+    'graduation:view',
     'fees:view',
     'leaves:view',
     'internship-results:view',
@@ -155,6 +167,8 @@ const ROUTE_PERMISSIONS: { prefix: string; permission: Permission }[] = [
   { prefix: '/dashboard/grade-appeals', permission: 'grade-appeals:view' },
   { prefix: '/dashboard/courses', permission: 'courses:view' },
   { prefix: '/dashboard/timetable', permission: 'timetable:view' },
+  { prefix: '/dashboard/exams', permission: 'exams:view' },
+  { prefix: '/dashboard/graduation', permission: 'graduation:view' },
   { prefix: '/dashboard/attendance', permission: 'attendance:view' },
   { prefix: '/dashboard/grades', permission: 'grades:view' },
   { prefix: '/dashboard/internship-results', permission: 'internship-results:view' },

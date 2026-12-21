@@ -10,7 +10,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { AcademicHeader } from '@/components/ui/academic-header'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Badge } from '@/components/ui/badge'
-import { BookOpen, CheckCircle2, ClipboardList, Clock } from 'lucide-react'
+import { BookOpen, CheckCircle2, ClipboardList, Clock, Sparkles } from 'lucide-react'
 
 interface ClassOption {
   id: string
@@ -171,6 +171,10 @@ export default function RegistrationPage() {
     .filter((cls) => enrolledIds.has(cls.id))
     .reduce((sum, cls) => sum + Number(cls.credits), 0)
 
+  const recommendedCourses = classes
+    .filter((cls) => !enrolledIds.has(cls.id) && !completedCodes.has(cls.course_code) && checkPrereqs(cls.course_code) && !hasClash(cls.id))
+    .slice(0, 4)
+
   const statCards = [
     { label: 'Available sections', value: classes.length, helper: 'Open course offerings', icon: BookOpen },
     { label: 'Registered', value: enrolledIds.size, helper: `${selectedCredits} credits this term`, icon: CheckCircle2 },
@@ -208,6 +212,38 @@ export default function RegistrationPage() {
           )
         })}
       </div>
+
+      {recommendedCourses.length > 0 && (
+        <Card className="mt-5 border-emerald-200/80 bg-emerald-50/40 p-5 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+          <div className="mb-3 flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-[#17634e] dark:text-emerald-400" />
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Smart Course Advisor</h2>
+            <Badge variant="success" className="text-[10px]">Recommended</Badge>
+          </div>
+          <p className="mb-3 text-xs text-slate-600 dark:text-slate-300">
+            Suggested next courses with all prerequisites satisfied and zero timetable conflicts.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {recommendedCourses.map((cls) => (
+              <div key={cls.id} className="flex flex-col justify-between rounded-xl border border-[#e1e8e3] bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+                <div>
+                  <span className="font-mono text-xs font-bold text-[#17634e] dark:text-emerald-400">{cls.course_code}</span>
+                  <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">{cls.course_name}</p>
+                  <p className="mt-1 text-[11px] text-slate-500">{cls.credits} credits · Prerequisites met · Clash-free</p>
+                </div>
+                <Button
+                  size="sm"
+                  disabled={busyId === cls.id || !activePeriod}
+                  onClick={() => void register(cls)}
+                  className="mt-3 h-8 w-full bg-[#17634e] text-xs text-white hover:bg-[#124d3d]"
+                >
+                  {busyId === cls.id ? 'Registering…' : 'Quick Register'}
+                </Button>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <div className="mt-4 sm:mt-6 mb-3 flex items-end justify-between gap-3">
         <div>
