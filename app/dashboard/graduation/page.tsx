@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { AcademicHeader } from '@/components/ui/academic-header'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -22,7 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { LocalizedText } from '@/components/providers/app-preferences'
-import { firstRelation, type Relationship } from '@/lib/supabase/relations'
+import { firstRelation, type Relationship } from '@/lib/neon/relations'
 
 type GraduationStatus = 'IN_CLEARANCE' | 'APPROVED' | 'CONFERRED' | 'HOLD'
 type HonorsLevel = 'NONE' | 'CUM_LAUDE' | 'MAGNA_CUM_LAUDE' | 'SUMMA_CUM_LAUDE'

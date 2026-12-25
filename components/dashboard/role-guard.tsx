@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { canAccessPath } from '@/lib/rbac'

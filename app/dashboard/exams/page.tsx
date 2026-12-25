@@ -12,7 +12,7 @@ import {
   Plus,
   Users,
 } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { AcademicHeader } from '@/components/ui/academic-header'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -24,7 +24,7 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { LocalizedText } from '@/components/providers/app-preferences'
-import { firstRelation, type Relationship } from '@/lib/supabase/relations'
+import { firstRelation, type Relationship } from '@/lib/neon/relations'
 
 type ExamType = 'MIDTERM' | 'FINAL' | 'QUIZ' | 'MAKEUP'
 type ExamStatus = 'SCHEDULED' | 'COMPLETED' | 'CANCELLED'

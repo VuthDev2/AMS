@@ -13,8 +13,8 @@ import { Select } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { LocalizedText } from '@/components/providers/app-preferences'
-import { createClient } from '@/lib/supabase/client'
-import { firstRelation, type Relationship } from '@/lib/supabase/relations'
+import { createClient } from '@/lib/neon/client'
+import { firstRelation, type Relationship } from '@/lib/neon/relations'
 
 const STAFF_ROLES = ['ADMIN', 'STAFF', 'HOD']
 

@@ -2,10 +2,10 @@
 
 import { FormEvent, useState } from 'react'
 import { Bot, Send, Sparkles, X } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { firstRelation, type Relationship } from '@/lib/supabase/relations'
+import { firstRelation, type Relationship } from '@/lib/neon/relations'
 
 interface ChatMessage {
   id: string

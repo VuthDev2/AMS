@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { PageHeader } from '@/components/ui/page-header'
 import { AlertTriangle, Download, Search, ShieldAlert } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { LocalizedText } from '@/components/providers/app-preferences'

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, ClipboardCheck, FileText, Users } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { AcademicHeader } from '@/components/ui/academic-header'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'

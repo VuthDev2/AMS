@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { Button } from '@/components/ui/button'
 import { AppPreferenceControls, LocalizedText } from '@/components/providers/app-preferences'
 import { Alert, AlertDescription } from '@/components/ui/alert'

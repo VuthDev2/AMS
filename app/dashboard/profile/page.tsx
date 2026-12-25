@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { Card } from '@/components/ui/card'
 import { LocalizedText } from '@/components/providers/app-preferences'
 import { Button } from '@/components/ui/button'

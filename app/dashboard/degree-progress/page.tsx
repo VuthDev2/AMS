@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { Card } from '@/components/ui/card'
 import { BookOpen, CalendarDays, GraduationCap, Target, TrendingUp } from 'lucide-react'
 import { LocalizedText } from '@/components/providers/app-preferences'
-import { firstRelation, type Relationship } from '@/lib/supabase/relations'
+import { firstRelation, type Relationship } from '@/lib/neon/relations'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'

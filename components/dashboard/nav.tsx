@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { Button } from '@/components/ui/button'
 import { AppPreferenceControls, useAppPreferences } from '@/components/providers/app-preferences'
 import {
@@ -25,6 +25,7 @@ import {
   Megaphone,
   Menu,
   MessageSquare,
+  Network,
   ShieldCheck,
   Settings2,
   UserPlus,
@@ -206,6 +207,7 @@ export default function DashboardNav() {
         { href: '/dashboard/transcripts', label: 'Transcripts', icon: FileCheck, tier: 'more' },
         { href: '/dashboard/graduation', label: 'Graduation', icon: Award, tier: 'more' },
         { href: '/dashboard/workflow', label: 'Workflow', icon: ClipboardCheck, tier: 'more' },
+        { href: '/dashboard/integrations', label: 'Integrations', icon: Network, tier: 'more' },
         { href: '/dashboard/leaves', label: 'All Leave Requests', icon: ClipboardCheck, tier: 'more' },
       ],
       ADMISSION_STAFF: [
@@ -225,6 +227,7 @@ export default function DashboardNav() {
         { href: '/dashboard/analytics', label: 'Analytics', icon: GraduationCap },
         { href: '/dashboard/at-risk', label: 'At-Risk Students', icon: Users },
         { href: '/dashboard/reports', label: 'Reports', icon: BookOpen },
+        { href: '/dashboard/integrations', label: 'Integrations', icon: Network, tier: 'more' },
         { href: '/dashboard/graduation', label: 'Graduation', icon: Award, tier: 'more' },
         { href: '/dashboard/leaves', label: 'Leave Requests', icon: ClipboardCheck, tier: 'more' },
       ],
@@ -242,6 +245,7 @@ export default function DashboardNav() {
         { href: '/dashboard/graduation', label: 'Graduation', icon: Award, tier: 'more' },
         { href: '/dashboard/settings', label: 'Settings', icon: BookOpen, tier: 'more' },
         { href: '/dashboard/audit-log', label: 'Audit Log', icon: ShieldCheck, tier: 'more' },
+        { href: '/dashboard/integrations', label: 'Integrations', icon: Network, tier: 'more' },
         { href: '/dashboard/academic-setup', label: 'Academic Setup', icon: Settings2, tier: 'more' },
       ],
     }

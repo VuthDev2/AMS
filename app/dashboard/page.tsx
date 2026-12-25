@@ -18,14 +18,14 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { AcademicHeader } from '@/components/ui/academic-header'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { Spinner } from '@/components/ui/spinner'
 import { LocalizedText } from '@/components/providers/app-preferences'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { firstRelation, type Relationship } from '@/lib/supabase/relations'
+import { firstRelation, type Relationship } from '@/lib/neon/relations'
 import { ACADEMIC_FACULTIES, ALL_MAJORS, facultyForMajor } from '@/lib/students-import'
 import { gradePointFromPercentage } from '@/lib/grades'
 

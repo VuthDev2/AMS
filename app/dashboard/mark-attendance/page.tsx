@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { PageHeader } from '@/components/ui/page-header'
 import { useSearchParams } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { Card } from '@/components/ui/card'
 import { LocalizedText } from '@/components/providers/app-preferences'
 import { Button } from '@/components/ui/button'

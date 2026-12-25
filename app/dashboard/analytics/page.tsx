@@ -9,7 +9,7 @@ const AttendanceByClassChart = dynamic(() => import('@/components/dashboard/anal
 const AttendanceStatusChart = dynamic(() => import('@/components/dashboard/analytics-charts').then((m) => m.AttendanceStatusChart), { ssr: false, loading: () => <div className="h-[320px] animate-pulse rounded-md bg-slate-100 dark:bg-slate-800" /> })
 const LeaveTrendChart = dynamic(() => import('@/components/dashboard/analytics-charts').then((m) => m.LeaveTrendChart), { ssr: false, loading: () => <div className="h-[320px] animate-pulse rounded-md bg-slate-100 dark:bg-slate-800" /> })
 import { AlertTriangle, Download, FileText, TrendingUp, Users } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { LocalizedText } from '@/components/providers/app-preferences'

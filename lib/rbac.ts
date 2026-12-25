@@ -41,6 +41,7 @@ export type Permission =
   | 'users:manage'
   | 'settings:manage'
   | 'audit-log:view'
+  | 'integrations:view'
 
 // Role -> set of permissions.
 export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
@@ -97,6 +98,7 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
     'transcripts:view',
     'documents:view',
     'workflow:view',
+    'integrations:view',
   ],
   ADMISSION_STAFF: [
     'dashboard:view',
@@ -126,6 +128,7 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
     'analytics:view',
     'at-risk:view',
     'reports:view',
+    'integrations:view',
     'admissions:view',
     'students:view',
   ],
@@ -148,9 +151,11 @@ export const ROLE_PERMISSIONS: Record<AppRole, Permission[]> = {
     'transcripts:view',
     'documents:view',
     'workflow:view',
+    'integrations:view',
     'analytics:view',
     'at-risk:view',
     'reports:view',
+    'integrations:view',
     'users:manage',
     'settings:manage',
     'audit-log:view',
@@ -191,6 +196,7 @@ const ROUTE_PERMISSIONS: { prefix: string; permission: Permission }[] = [
   { prefix: '/dashboard/users', permission: 'users:manage' },
   { prefix: '/dashboard/settings', permission: 'settings:manage' },
   { prefix: '/dashboard/audit-log', permission: 'audit-log:view' },
+  { prefix: '/dashboard/integrations', permission: 'integrations:view' },
 ]
 
 export function hasPermission(role: string | null | undefined, permission: Permission): boolean {

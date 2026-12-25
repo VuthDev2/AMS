@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { Card } from '@/components/ui/card'
 import { LocalizedText } from '@/components/providers/app-preferences'
 import { ShieldCheck } from 'lucide-react'

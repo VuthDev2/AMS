@@ -16,8 +16,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
-import { createClient } from '@/lib/supabase/client'
-import { firstRelation, type Relationship } from '@/lib/supabase/relations'
+import { createClient } from '@/lib/neon/client'
+import { firstRelation, type Relationship } from '@/lib/neon/relations'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 
 interface StudentProfile {

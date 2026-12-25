@@ -1,11 +1,11 @@
 'use client'
 
 import { FormEvent, useEffect, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { createClient } from '@/lib/neon/client'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { LocalizedText } from '@/components/providers/app-preferences'
-import { firstRelation, type Relationship } from '@/lib/supabase/relations'
+import { firstRelation, type Relationship } from '@/lib/neon/relations'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'

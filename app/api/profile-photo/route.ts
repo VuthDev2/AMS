@@ -2,7 +2,7 @@ import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sd
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { NextResponse, type NextRequest } from 'next/server'
 import { auth } from '@/lib/auth/server'
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/neon/server'
 import { getStorageClient, leaveDocumentsBucket, profilePhotoPrefix } from '@/lib/storage/s3'
 import { rateLimit } from '@/lib/rate-limit'
 

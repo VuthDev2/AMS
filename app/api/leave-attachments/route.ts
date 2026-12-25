@@ -1,7 +1,7 @@
 import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
 import { NextResponse, type NextRequest } from 'next/server'
 import { auth } from '@/lib/auth/server'
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/neon/server'
 import { getStorageClient, leaveDocumentsBucket } from '@/lib/storage/s3'
 
 const allowedTypes = new Map([
